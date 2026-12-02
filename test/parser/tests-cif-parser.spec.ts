@@ -8,6 +8,33 @@ import * as fs from 'fs'
 
 describe('parser/cif-parser', function () {
   describe('parsing', function () {
+    it.each([
+      ['without', ''],
+      ['with', "\nloop_\n_chem_comp.id\n_chem_comp.type\nDUM 'NON-POLYMER'\n"]
+    ])('loads synthetic atom records %s chem_comp', async function (_variant, components) {
+      const str = `data_fixture
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.pdbx_PDB_model_num
+HETATM 1 C X1 . DUM A 1 1 0.0 0.0 0.0 1
+HETATM 2 C X2 . DUM A 1 1 5.0 0.0 0.0 1
+${components}`
+      const structure = await new CifParser(new StringStreamer(str), {}).parse()
+      expect(structure.atomCount).toBe(2)
+      expect(structure.atomStore.x.slice(0, 2)).toEqual(new Float32Array([0, 5]))
+    })
+
     it('basic/mmcif', function () {
       var file = join(__dirname, '/../data/1CRN.cif')
       var str = fs.readFileSync(file, 'utf-8')

@@ -942,18 +942,20 @@ class CifParser extends StructureParser {
 
       // Collect chem_comp data for intra-residues connectivity if present
       s.chemCompMap = new ChemCompMap(s)
-      const cc = cif.categories.chem_comp
-      let resnameField = cc.getField('id')!
-      const ccTypeField = cc.getField('type')!
+      if (cif.categoryNames.includes('chem_comp')) {
+        const cc = cif.categories.chem_comp
+        const resnameField = cc.getField('id')!
+        const ccTypeField = cc.getField('type')!
 
-      for (let i = 0; i < cc.rowCount; i++) {
-        s.chemCompMap.add(resnameField.str(i), ccTypeField.str(i).toUpperCase())
+        for (let i = 0; i < cc.rowCount; i++) {
+          s.chemCompMap.add(resnameField.str(i), ccTypeField.str(i).toUpperCase())
+        }
       }
 
       // "Updated" mmcif files from PDBe also contain connectivity from PDB chemcomp dictionary
       if (cif.categoryNames.includes('chem_comp_bond')) {
         const ccb = cif.categories.chem_comp_bond
-        resnameField = ccb.getField('comp_id')!
+        const resnameField = ccb.getField('comp_id')!
         const atom1Field = ccb.getField('atom_id_1')!
         const atom2Field = ccb.getField('atom_id_2')!
         const bondOrderField = ccb.getField('value_order')!
@@ -988,7 +990,7 @@ class CifParser extends StructureParser {
       
       const atomnameField = atomSite.getField('label_atom_id')
       const elementField = atomSite.getField('type_symbol')
-      resnameField = atomSite.getField('label_comp_id')!
+      const resnameField = atomSite.getField('label_comp_id')!
       const resnoField = atomSite.getField('auth_seq_id') ?? atomSite.getField('label_seq_id')
       const inscodeField = atomSite.getField('pdbx_PDB_ins_code')
       const chainnameField = atomSite.getField('auth_asym_id')
