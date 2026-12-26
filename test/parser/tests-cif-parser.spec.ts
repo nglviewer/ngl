@@ -77,5 +77,45 @@ describe('parser/cif-parser', function () {
         expect(structure.bondCount).toBe(364)
       })
     })
+
+    it('without chem_comp', function () {
+      const str = fs.readFileSync(join(__dirname, '/../data/1CRN.cif'), 'utf-8')
+        .replace(/loop_\n_chem_comp\.[^#]*#/, '#')
+      expect(str).not.toContain('_chem_comp.')
+      return new CifParser(new StringStreamer(str), {}).parse().then(function (structure) {
+        expect(structure.atomCount).toBe(327)
+        expect(structure.bondCount).toBe(337)
+      })
+    })
+
+    it('struct_conn without optional items', function () {
+      // the items that OpenMM writes
+      const str = fs.readFileSync(join(__dirname, '/../data/1CRN.cif'), 'utf-8')
+        .replace(/loop_\n_struct_conn\.[^#]*#/, `loop_
+_struct_conn.id
+_struct_conn.conn_type_id
+_struct_conn.ptnr1_label_asym_id
+_struct_conn.ptnr1_label_comp_id
+_struct_conn.ptnr1_label_seq_id
+_struct_conn.ptnr1_label_atom_id
+_struct_conn.ptnr2_label_asym_id
+_struct_conn.ptnr2_label_comp_id
+_struct_conn.ptnr2_label_seq_id
+_struct_conn.ptnr2_label_atom_id
+1 disulf A CYS 3 SG A CYS 40 SG
+2 disulf A CYS 4 SG A CYS 32 SG
+3 disulf A CYS 16 SG A CYS 26 SG
+#`)
+      expect(str).not.toContain('_struct_conn.ptnr1_symmetry')
+      return new CifParser(new StringStreamer(str), {}).parse().then(function (structure) {
+        const pairs: string[] = []
+        structure.eachBond(function (bp) {
+          if (bp.atom1.atomname === 'SG' && bp.atom2.atomname === 'SG') {
+            pairs.push(`${bp.atom1.resno}-${bp.atom2.resno}:${bp.bondOrder}`)
+          }
+        })
+        expect(pairs.sort()).toEqual([ '16-26:1', '3-40:1', '4-32:1' ])
+      })
+    })
   })
 })
