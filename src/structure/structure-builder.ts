@@ -33,11 +33,13 @@ class StructureBuilder {
     const count = residueStore.atomCount[ ri ]
     const offset = residueStore.atomOffset[ ri ]
     const atomTypeIdList = new Array(count)
+    const altlocList = new Array(count)
     for (let i = 0; i < count; ++i) {
       atomTypeIdList[ i ] = atomStore.atomTypeId[ offset + i ]
+      altlocList[ i ] = atomStore.altloc[ offset + i ]
     }
     const chemCompType = cc?.chemCompType
-    const bonds = cc ? this.structure.chemCompMap?.getBonds(this.previousResname!, atomTypeIdList) : undefined
+    const bonds = cc ? this.structure.chemCompMap?.getBonds(this.previousResname!, atomTypeIdList, altlocList) : undefined
     residueStore.residueTypeId[ ri ] = residueMap.add(
       this.previousResname!, atomTypeIdList, this.previousHetero!, chemCompType, bonds
     )

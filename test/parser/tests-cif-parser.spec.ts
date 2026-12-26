@@ -77,5 +77,60 @@ describe('parser/cif-parser', function () {
         expect(structure.bondCount).toBe(364)
       })
     })
+
+    it('bonds of alternate locations with chem_comp_bond', function () {
+      // Ser 3 of 1GCI
+      const str = `data_1GCI
+loop_
+_chem_comp.id
+_chem_comp.type
+SER 'L-peptide linking'
+#
+loop_
+_chem_comp_bond.comp_id
+_chem_comp_bond.atom_id_1
+_chem_comp_bond.atom_id_2
+_chem_comp_bond.value_order
+SER N  CA sing
+SER CA C  sing
+SER CA CB sing
+SER C  O  doub
+SER CB OG sing
+#
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+ATOM 1 N N . SER A 1 3 -0.635 -29.766 -26.945
+ATOM 2 C CA . SER A 1 3 -0.540 -31.186 -26.598
+ATOM 3 C C . SER A 1 3 -0.588 -31.332 -25.077
+ATOM 4 O O . SER A 1 3 -0.357 -30.392 -24.330
+ATOM 5 C CB A SER A 1 3 0.433 -31.954 -27.315
+ATOM 6 C CB B SER A 1 3 0.920 -31.621 -27.035
+ATOM 7 O OG A SER A 1 3 1.605 -31.287 -26.810
+ATOM 8 O OG B SER A 1 3 1.446 -31.195 -28.281
+#
+`
+      const cifParser = new CifParser(new StringStreamer(str), {})
+      return cifParser.parse().then(function (structure) {
+        const bonds: string[] = []
+        structure.eachBond(function (bp) {
+          const [ a1, a2 ] = [ bp.atom1, bp.atom2 ]
+          bonds.push(`${a1.atomname}${a1.altloc}-${a2.atomname}${a2.altloc}:${bp.bondOrder}`)
+        })
+        expect(bonds.sort()).toEqual([
+          'C-O:2', 'CA-C:1', 'CA-CBA:1', 'CA-CBB:1', 'CBA-OGA:1', 'CBB-OGB:1', 'N-CA:1'
+        ])
+      })
+    })
   })
 })

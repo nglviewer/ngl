@@ -39,26 +39,33 @@ class ChemCompMap {
         b.bondOrders.push(bondOrder)
     }
 
-    getBonds (resname: string, atomList: number[]): ResidueBonds | undefined {
+    getBonds (resname: string, atomList: number[], altlocList: number[]): ResidueBonds | undefined {
         const bonds = this.dict[resname]?.bonds
         if (!bonds) return undefined
 
         const atomMap = this.structure.atomMap
-        const atomsToListindex = new Map<string, number>(atomList.map((val, key) => [ atomMap.get(val)?.atomname, key ]))
+        // with alternate locations there is more than one atom per name
+        const atomsToListindices = new Map<string, Map<number, number>>()
+        atomList.forEach((atomTypeId, i) => {
+            const atomname = atomMap.get(atomTypeId)?.atomname
+            if (!atomsToListindices.has(atomname)) atomsToListindices.set(atomname, new Map())
+            atomsToListindices.get(atomname)!.set(altlocList[i], i)
+        })
 
         const atomIndices1: number[] = []
         const atomIndices2: number[] = []
         const bondOrders: number[] = []
-        let a1
-        let a2
 
         for (let i = 0; i < bonds.atom1.length; i++ ) {
-            if ((a1 = atomsToListindex.get(bonds.atom1[i])) !== undefined 
-                && (a2 = atomsToListindex.get(bonds.atom2[i])) !== undefined) {
-                atomIndices1.push(a1)
-                atomIndices2.push(a2)
-                bondOrders.push(bonds.bondOrders[i])
-            }
+            atomsToListindices.get(bonds.atom1[i])?.forEach((a1, altloc1) => {
+                atomsToListindices.get(bonds.atom2[i])?.forEach((a2, altloc2) => {
+                    // no bonds between different alternate locations
+                    if (altloc1 && altloc2 && altloc1 !== altloc2) return
+                    atomIndices1.push(a1)
+                    atomIndices2.push(a2)
+                    bondOrders.push(bonds.bondOrders[i])
+                })
+            })
         }
 
         return {
