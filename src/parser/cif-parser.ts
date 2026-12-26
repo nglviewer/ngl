@@ -718,19 +718,19 @@ function processConnections (cif: CifCategories, structure: Structure, asymIdDic
     const atomIndicesCache: {[k: string]: Uint32Array|undefined} = {}
 
     const connTypeIdField = sc.getField('conn_type_id')!
-    const ptnr1SymmetryField = sc.getField('ptnr1_symmetry')!
-    const ptnr1InsCodeField = sc.getField('pdbx_ptnr1_PDB_ins_code')!
-    const ptnr1AltLocField = sc.getField('pdbx_ptnr1_label_alt_id')!
-    const ptnr1SeqIdField = sc.getField('ptnr1_auth_seq_id')!
+    const ptnr1SymmetryField = sc.getField('ptnr1_symmetry')
+    const ptnr1InsCodeField = sc.getField('pdbx_ptnr1_PDB_ins_code')
+    const ptnr1AltLocField = sc.getField('pdbx_ptnr1_label_alt_id')
+    const ptnr1SeqIdField = (sc.getField('ptnr1_auth_seq_id') ?? sc.getField('ptnr1_label_seq_id'))!
     const ptnr1AsymIdField = sc.getField('ptnr1_label_asym_id')!
     const ptnr1AtomIdField = sc.getField('ptnr1_label_atom_id')!
-    const ptnr2SymmetryField = sc.getField('ptnr2_symmetry')!
-    const ptnr2InsCodeField = sc.getField('pdbx_ptnr2_PDB_ins_code')!
-    const ptnr2AltLocField = sc.getField('pdbx_ptnr2_label_alt_id')!
-    const ptnr2SeqIdField = sc.getField('ptnr2_auth_seq_id')!
+    const ptnr2SymmetryField = sc.getField('ptnr2_symmetry')
+    const ptnr2InsCodeField = sc.getField('pdbx_ptnr2_PDB_ins_code')
+    const ptnr2AltLocField = sc.getField('pdbx_ptnr2_label_alt_id')
+    const ptnr2SeqIdField = (sc.getField('ptnr2_auth_seq_id') ?? sc.getField('ptnr2_label_seq_id'))!
     const ptnr2AsymIdField = sc.getField('ptnr2_label_asym_id')!
     const ptnr2AtomIdField = sc.getField('ptnr2_label_atom_id')!
-    const bondOrderField = sc.getField('pdbx_value_order')!
+    const bondOrderField = sc.getField('pdbx_value_order')
     
 
     for (let i = 0, il = sc.rowCount; i < il; ++i) {
@@ -745,8 +745,8 @@ function processConnections (cif: CifCategories, structure: Structure, asymIdDic
           connTypeId === 'saltbr') continue
 
       // ignore bonds between symmetry mates
-      if (ptnr1SymmetryField.str(i) !== '1_555' ||
-          ptnr2SymmetryField.str(i) !== '1_555') continue
+      if ((ptnr1SymmetryField?.str(i) ?? '1_555') !== '1_555' ||
+          (ptnr2SymmetryField?.str(i) ?? '1_555') !== '1_555') continue
 
       // process:
       // covale - covalent bond
@@ -760,8 +760,8 @@ function processConnections (cif: CifCategories, structure: Structure, asymIdDic
       // metalc - metal coordination
       // modres - covalent residue modification
 
-      const inscode1 = ptnr1InsCodeField.str(i)
-      const altloc1 = ptnr1AltLocField.str(i)
+      const inscode1 = ptnr1InsCodeField?.str(i)
+      const altloc1 = ptnr1AltLocField?.str(i)
       const sele1 = (
         ptnr1SeqIdField.str(i) +
         (inscode1 ? ('^' + inscode1) : '') +
@@ -780,8 +780,8 @@ function processConnections (cif: CifCategories, structure: Structure, asymIdDic
         atomIndicesCache[ sele1 ] = atomIndices1
       }
 
-      const inscode2 = ptnr2InsCodeField.str(i)
-      const altloc2 = ptnr2AltLocField.str(i)
+      const inscode2 = ptnr2InsCodeField?.str(i)
+      const altloc2 = ptnr2AltLocField?.str(i)
       const sele2 = (
         ptnr2SeqIdField.str(i) +
         (inscode2 ? ('^' + inscode2) : '') +
@@ -826,7 +826,7 @@ function processConnections (cif: CifCategories, structure: Structure, asymIdDic
 
         if (ap1 && ap2) {
           structure.bondStore.addBond(
-            ap1, ap2, getBondOrder(bondOrderField.str(i))
+            ap1, ap2, getBondOrder(bondOrderField?.str(i) ?? '?')
           )
         } else {
           Log.log('atoms for connection not found')
@@ -943,17 +943,19 @@ class CifParser extends StructureParser {
       // Collect chem_comp data for intra-residues connectivity if present
       s.chemCompMap = new ChemCompMap(s)
       const cc = cif.categories.chem_comp
-      let resnameField = cc.getField('id')!
-      const ccTypeField = cc.getField('type')!
+      if (cc) {
+        const idField = cc.getField('id')!
+        const ccTypeField = cc.getField('type')
 
-      for (let i = 0; i < cc.rowCount; i++) {
-        s.chemCompMap.add(resnameField.str(i), ccTypeField.str(i).toUpperCase())
+        for (let i = 0; i < cc.rowCount; i++) {
+          s.chemCompMap.add(idField.str(i), ccTypeField?.str(i).toUpperCase() ?? '')
+        }
       }
 
       // "Updated" mmcif files from PDBe also contain connectivity from PDB chemcomp dictionary
       if (cif.categoryNames.includes('chem_comp_bond')) {
         const ccb = cif.categories.chem_comp_bond
-        resnameField = ccb.getField('comp_id')!
+        const resnameField = ccb.getField('comp_id')!
         const atom1Field = ccb.getField('atom_id_1')!
         const atom2Field = ccb.getField('atom_id_2')!
         const bondOrderField = ccb.getField('value_order')!
@@ -988,7 +990,7 @@ class CifParser extends StructureParser {
       
       const atomnameField = atomSite.getField('label_atom_id')
       const elementField = atomSite.getField('type_symbol')
-      resnameField = atomSite.getField('label_comp_id')!
+      const resnameField = atomSite.getField('label_comp_id')!
       const resnoField = atomSite.getField('auth_seq_id') ?? atomSite.getField('label_seq_id')
       const inscodeField = atomSite.getField('pdbx_PDB_ins_code')
       const chainnameField = atomSite.getField('auth_asym_id')
